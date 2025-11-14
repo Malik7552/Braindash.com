@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brain Dash</title>
+<style>
+  body { font-family: Arial; text-align: center; background: #f0f0f0; }
+  header img { width: 150px; margin: 20px; }
+  .game, #game-section { display: none; margin-top: 20px; }
+  button { padding: 10px 20px; margin: 10px; font-size: 16px; cursor: pointer; }
+  input { padding: 10px; margin: 5px; width: 90%; border-radius: 5px; border: 1px solid #ccc; }
+  #puzzle { display: grid; grid-template-columns: repeat(3, 100px); grid-gap: 5px; justify-content: center; margin-top: 20px; }
+  #puzzle div { width: 100px; height: 100px; background: #ccc; display: flex; justify-content: center; align-items: center; font-size: 24px; cursor: pointer; }
+  .container { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.2); width: 300px; margin: 50px auto; }
+  #message { color: red; }
+</style>
+</head>
+<body>
+
+<div id="login-section" class="container">
+  <img src="k.jpeg" alt="Logo" style="width:100px;margin-bottom:20px;">
+  <h2>Brain Dash</h2>
+
+  <div id="login-form">
+    <input type="text" id="login-username" placeholder="Username"><br>
+    <input type="password" id="login-password" placeholder="Password"><br>
+    <button onclick="login()">Login</button>
+    <p>Don't have an account? <a href="#" onclick="toggleForm()">Sign Up</a></p>
+    <p id="message"></p>
+  </div>
+
+  <div id="signup-form" style="display:none;">
+    <input type="text" id="signup-username" placeholder="Username"><br>
+    <input type="password" id="signup-password" placeholder="Password"><br>
+    <button onclick="signup()">Sign Up</button>
+    <p>Already have an account? <a href="#" onclick="toggleForm()">Login</a></p>
+    <p id="signup-message"></p>
+  </div>
+</div>
+
+<div id="game-section">
+<header>
+  <img src="k.jpeg" alt="Logo">
+  <h1>Brain Dash</h1>
+</header>
+
+<div>
+  <button onclick="showGame('number-dash')">Number Dash</button>
+  <button onclick="showGame('memory-dash')">Memory Dash</button>
+  <button onclick="showGame('quiz-rush')">Quiz Rush</button>
+  <button onclick="showGame('puzzle-game')">Puzzle</button>
+</div>
+
+<!-- Number Dash -->
+<div id="number-dash" class="game">
+  <h2>Number Dash</h2>
+  <p>رتب الأرقام من 1 إلى 9 قبل ما الوقت يخلص!</p>
+  <div id="numbers"></div>
+  <p>Time: <span id="num-time">30</span>s</p>
+  <button onclick="startNumberDash()">Start</button>
+</div>
+
+<!-- Memory Dash -->
+<div id="memory-dash" class="game">
+  <h2>Memory Dash</h2>
+  <p>حاول تذكر الأرقام بالترتيب!</p>
+  <div id="memory-cards"></div>
+  <button onclick="startMemoryDash()">Start</button>
+</div>
+
+<!-- Quiz Rush -->
+<div id="quiz-rush" class="game">
+  <h2>Quiz Rush</h2>
+  <div id="quiz-question"></div>
+  <div id="quiz-options"></div>
+  <p>Time: <span id="quiz-time">15</span>s</p>
+  <button onclick="startQuizRush()">Start</button>
+</div>
+
+<!-- Puzzle -->
+<div id="puzzle-game" class="game">
+  <h2>Puzzle</h2>
+  <p>رتب القطع قبل ما الوقت يخلص!</p>
+  <div id="puzzle"></div>
+  <p>Time: <span id="puzzle-time">60</span>s</p>
+  <button onclick="startPuzzle()">Start</button>
+</div>
+</div>
+
+<script>
+function toggleForm() {
+  const loginForm = document.getElementById('login-form');
+  const signupForm = document.getElementById('signup-form');
+  loginForm.style.display = loginForm.style.display === 'none' ? 'block' : 'none';
+  signupForm.style.display = signupForm.style.display === 'none' ? 'block' : 'none';
+}
+
+// Sign Up
+function signup() {
+  const username = document.getElementById('signup-username').value.trim();
+  const password = document.getElementById('signup-password').value.trim();
+  const msg = document.getElementById('signup-message');
+  if(!username || !password) { msg.textContent = 'Enter both fields!'; return; }
+
+  let users = JSON.parse(localStorage.getItem('users') || '{}');
+  if(users[username]) { msg.textContent = 'Username already exists!'; return; }
+
+  users[username] = password;
+  localStorage.setItem('users', JSON.stringify(users));
+  msg.style.color = 'green';
+  msg.textContent = 'Sign Up successful! You can login now.';
+}
+
+// Login
+function login() {
+  const username = document.getElementById('login-username').value.trim();
+  const password = document.getElementById('login-password').value.trim();
+  const msg = document.getElementById('message');
+  if(!username || !password) { msg.textContent = 'Enter both fields!'; return; }
+
+  let users = JSON.parse(localStorage.getItem('users') || '{}');
+  if(users[username] && users[username] === password) {
+    document.getElementById('login-section').style.display = 'none';
+    document.getElementById('game-section').style.display = 'block';
+  } else {
+    msg.textContent = 'Wrong username or password!';
+  }
+}
+
+function showGame(gameId) {
+  document.querySelectorAll('.game').forEach(g => g.style.display = 'none');
+  document.getElementById(gameId).style.display = 'block';
+}
+
+// Number Dash
+let numInterval;
+function startNumberDash() {
+  const numbersDiv = document.getElementById('numbers');
+  numbersDiv.innerHTML = '';
+  let numbers = [1,2,3,4,5,6,7,8,9].sort(() => Math.random()-0.5);
+  numbers.forEach(n => {
+    const btn = document.createElement('button');
+    btn.textContent = n;
+    btn.onclick = () => checkNumber(btn);
+    numbersDiv.appendChild(btn);
+  });
+  let time = 30;
+  document.getElementById('num-time').textContent = time;
+  clearInterval(numInterval);
+  numInterval = setInterval(() => {
+    time--; document.getElementById('num-time').textContent = time;
+    if(time<=0) { clearInterval(numInterval); alert('Time up!'); }
+  },1000);
+  window.numberDashNext = 1;
+}
+
+function checkNumber(btn) {
+  if(parseInt(btn.textContent) === window.numberDashNext) {
+    btn.disabled = true;
+    window.numberDashNext++;
+    if(window.numberDashNext>9) { clearInterval(numInterval); alert('You Win!'); }
+  } else {
+    alert('Wrong!');
+  }
+}
+
+// Memory Dash
+function startMemoryDash() {
+  const cardsDiv = document.getElementById('memory-cards');
+  cardsDiv.innerHTML = '';
+  const memorySequence = Array.from({length:5}, ()=> Math.floor(Math.random()*9)+1);
+
+  memorySequence.forEach(n => {
+    const card = document.createElement('div');
+    card.textContent = n;
+    card.style.display = 'inline-block';
+    card.style.margin = '10px';
+    card.style.padding='20px';
+    card.style.background='#ddd';
+    card.style.fontSize='24px';
+    cardsDiv.appendChild(card);
+  });
+
+  setTimeout(() => {
+    cardsDiv.innerHTML = '';
+    const userInput = prompt('Enter the sequence of numbers in order, separated by commas:');
+    if(userInput){
+      const userSequence = userInput.split(',').map(x => Number(x.trim()));
+      if(userSequence.some(isNaN)){
+        alert('Invalid input! Only numbers are allowed.');
+        return;
+      }
+      let correct = (userSequence.length === memorySequence.length) &&
+                    userSequence.every((val,i)=>val===memorySequence[i]);
+      if(correct) alert('Correct! 🎉');
+      else alert('Wrong! Correct sequence: ' + memorySequence.join(','));
+    }
+  }, 1500);
+}
+
+// Quiz Rush
+const quizQuestions = [
+  {q:'2+2=?', options:[2,3,4,5], a:4},
+  {q:'5-3=?', options:[1,2,3,4], a:2},
+];
+let quizTimer;
+function startQuizRush() {
+  let time = 15;
+  document.getElementById('quiz-time').textContent = time;
+  let q = quizQuestions[Math.floor(Math.random()*quizQuestions.length)];
+  document.getElementById('quiz-question').textContent = q.q;
+  const optionsDiv = document.getElementById('quiz-options');
+  optionsDiv.innerHTML = '';
+  q.options.forEach(o=>{
+    const btn = document.createElement('button');
+    btn.textContent = o;
+    btn.onclick = ()=> { if(o===q.a) alert('Correct!'); else alert('Wrong!'); clearInterval(quizTimer); };
+    optionsDiv.appendChild(btn);
+  });
+  clearInterval(quizTimer);
+  quizTimer = setInterval(()=>{
+    time--; document.getElementById('quiz-time').textContent = time;
+    if(time<=0){ clearInterval(quizTimer); alert('Time up!'); }
+  },1000);
+}
+
+// Puzzle
+let puzzleTimer;
+function startPuzzle() {
+  const puzzleDiv = document.getElementById('puzzle');
+  puzzleDiv.innerHTML = '';
+  let numbers = [1,2,3,4,5,6,7,8,''];
+  numbers.sort(()=>Math.random()-0.5);
+  numbers.forEach(n=>{
+    const div = document.createElement('div');
+    div.textContent = n;
+    div.onclick = ()=>movePuzzle(div);
+    puzzleDiv.appendChild(div);
+  });
+  let time = 60;
+  document.getElementById('puzzle-time').textContent = time;
+  clearInterval(puzzleTimer);
+  puzzleTimer = setInterval(()=>{
+    time--; document.getElementById('puzzle-time').textContent = time;
+    if(time<=0){ clearInterval(puzzleTimer); alert('Time up!'); }
+  },1000);
+}
+
+function movePuzzle(div) {
+  const empty = [...document.querySelectorAll('#puzzle div')].find(d=>d.textContent==='');
+  const allDivs = [...document.querySelectorAll('#puzzle div')];
+  const idxDiv = allDivs.indexOf(div);
+  const idxEmpty = allDivs.indexOf(empty);
+  const rowDiv = Math.floor(idxDiv/3), colDiv = idxDiv%3;
+  const rowEmpty = Math.floor(idxEmpty/3), colEmpty = idxEmpty%3;
+  if((Math.abs(rowDiv-rowEmpty)+Math.abs(colDiv-colEmpty))===1){
+    empty.textContent = div.textContent; div.textContent='';
+    if(allDivs.slice(0,8).map(d=>d.textContent).join('')==='12345678') { clearInterval(puzzleTimer); alert('You Win!'); }
+  }
+}
+</script>
+
+</body>
+</html>
